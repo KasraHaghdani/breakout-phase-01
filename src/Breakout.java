@@ -6,6 +6,8 @@ import javax.swing.Timer;
 import acm.graphics.GOval;
 import acm.graphics.GLabel;
 import java.awt.Color;
+import java.io.IOException;
+import java.nio.file.Path;
 
 
 
@@ -19,7 +21,9 @@ public class Breakout extends GraphicsProgram {
 
     private final GRect[][] brickShapes =
             new GRect[GameConstants.BRICK_ROWS][GameConstants.BRICK_COLUMNS];
-    private final GameEngine gameEngine = new GameEngine(new InMemoryScoreStorage());
+    private final HighScoreStorage memoryScoreStorage = new InMemoryScoreStorage();
+    private final GameEngine gameEngine = new GameEngine(memoryScoreStorage);
+    private FileScoreStorage fileScoreStorage;
     private final Ball ball = new Ball();
     private final GOval ballShape =
             new GOval(GameConstants.BALL_DIAMETER, GameConstants.BALL_DIAMETER);
@@ -89,6 +93,8 @@ public class Breakout extends GraphicsProgram {
             rightHeld = false;
         } else if (event.getKeyCode() == KeyEvent.VK_P) {
             pauseKeyHeld = false;
+        } else if (event.getKeyCode() == KeyEvent.VK_S) {
+            toggleScoreStorage();
         }
     }
 
@@ -189,9 +195,15 @@ public class Breakout extends GraphicsProgram {
         }
     }
     private void updateHud() {
+        String storageMode = "Memory";
+        if (fileScoreStorage != null) {
+            storageMode = fileScoreStorage.hasSaveError() ? "File (unsaved)" : "File";
+        }
+
         hudLabel.setLabel("Lives: " + gameEngine.getLives()
                 + "   Score: " + gameEngine.getScore()
-                + "   High score: " + gameEngine.getHighScore());
+                + "   High score: " + gameEngine.getHighScore()
+                + "   Storage: " + storageMode + " (S)");
     }
     private final GLabel statusLabel = new GLabel("");
     private void restartRound() {
@@ -219,11 +231,11 @@ public class Breakout extends GraphicsProgram {
         statusLabel.setVisible(true);
     }
     private static final Color[] BRICK_COLORS = {
-            new Color(241, 119, 119),
+            new Color(238, 119, 119),
             new Color(255, 184, 100),
             new Color(247, 216, 106),
             new Color(126, 203, 153),
-            new Color(116, 186, 242),
+            new Color(29, 160, 196),
             new Color(182, 151, 249)
     };
     private void togglePause() {
@@ -233,6 +245,24 @@ public class Breakout extends GraphicsProgram {
         } else if (gameState == GameState.PAUSED) {
             gameState = GameState.RUNNING;
             statusLabel.setVisible(false);
+        }
+    }
+    private void toggleScoreStorage() {
+        try {
+            if (fileScoreStorage == null) {
+                FileScoreStorage fileStorage = new FileScoreStorage(Path.of("high-score.txt"));
+                gameEngine.switchHighScoreStorage(fileStorage);
+                fileScoreStorage = fileStorage;
+            } else {
+                gameEngine.switchHighScoreStorage(memoryScoreStorage);
+                fileScoreStorage = null;
+            }
+
+            updateHud();
+        } catch (IOException error) {
+            updateHud();
+            hudLabel.setLabel(hudLabel.getLabel() + "   File unavailable");
+            System.err.println(error.getMessage());
         }
     }
 }

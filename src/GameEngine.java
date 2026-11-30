@@ -1,5 +1,5 @@
 public class GameEngine {
-    private final HighScoreStorage highScoreStorage;
+    private HighScoreStorage highScoreStorage;
     private int score;
     private int lives = GameConstants.STARTING_LIVES;
     private final Brick[][] bricks =
@@ -45,6 +45,15 @@ public class GameEngine {
 
     public int getHighScore() {
         return highScoreStorage.loadHighScore();
+    }
+    public void switchHighScoreStorage(HighScoreStorage nextStorage) {
+        int currentBest = getHighScore();
+
+        if (currentBest > nextStorage.loadHighScore()) {
+            nextStorage.saveHighScore(currentBest);
+        }
+
+        highScoreStorage = nextStorage;
     }
     public boolean hasWon() {
         for (Brick[] row : bricks) {
